@@ -1,0 +1,1 @@
+{"name": "password-game-frontend", "version": "1.0.0", "description": "Frontend for Password Game Helper", "main": "index.js", "scripts": {"start": "node server.js", "build": "echo 'No build step required for this simple frontend'"}, "dependencies": {"express": "^4.18.2", "path": "^0.12.7"}}

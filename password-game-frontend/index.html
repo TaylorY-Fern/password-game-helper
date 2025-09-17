@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Game Helper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2.5rem;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .results {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .result-item.error {
+            border-left-color: #e74c3c;
+        }
+        
+        .result-item.success {
+            border-left-color: #27ae60;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .hints {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .hints h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .hint-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .hint-list li {
+            padding: 5px 0;
+            color: #856404;
+        }
+        
+        .hint-list li:before {
+            content: "💡 ";
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Password Game Helper</h1>
+        
+        <div class="input-group">
+            <label for="password">Enter Your Password:</label>
+            <input type="text" id="password" placeholder="Type your password here...">
+        </div>
+        
+        <div class="buttons">
+            <button onclick="validatePassword()">Validate Password</button>
+            <button onclick="calculateSum()">Calculate Digit Sum</button>
+            <button onclick="checkRoman()">Check Roman Numerals</button>
+            <button onclick="getHints()">Get Hints</button>
+            <button onclick="clearResults()">Clear Results</button>
+        </div>
+        
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="passwordLength">0</div>
+                <div class="stat-label">Length</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="digitSum">0</div>
+                <div class="stat-label">Digit Sum</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="romanProduct">0</div>
+                <div class="stat-label">Roman Product</div>
+            </div>
+        </div>
+        
+        <div class="results" id="results"></div>
+        
+        <div class="hints" id="hints" style="display: none;">
+            <h3>Helpful Hints:</h3>
+            <ul class="hint-list" id="hintList"></ul>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://backend-api-morphvm-ydx8gkcq.http.cloud.morph.so';
+        
+        // Update stats in real-time
+        document.getElementById('password').addEventListener('input', function(e) {
+            const password = e.target.value;
+            updateStats(password);
+        });
+        
+        function updateStats(password) {
+            // Update length
+            document.getElementById('passwordLength').textContent = password.length;
+            
+            // Update digit sum
+            const digits = password.match(/\d/g) || [];
+            const sum = digits.reduce((acc, d) => acc + parseInt(d), 0);
+            document.getElementById('digitSum').textContent = sum;
+            
+            // Update roman product
+            const romanMap = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000};
+            const romans = password.toUpperCase().split('').filter(c => romanMap[c]);
+            const product = romans.reduce((acc, r) => acc * romanMap[r], 1);
+            document.getElementById('romanProduct').textContent = romans.length > 0 ? product : 0;
+        }
+        
+        async function validatePassword() {
+            const password = document.getElementById('password').value;
+            if (!password) {
+                showResult('Please enter a password', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/validate-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+                
+                let resultHtml = '<h3>Validation Results:</h3><ul>';
+                resultHtml += `<li>Length (≥5): ${data.validation.length ? '✅' : '❌'}</li>`;
+                resultHtml += `<li>Has Number: ${data.validation.hasNumber ? '✅' : '❌'}</li>`;
+                resultHtml += `<li>Has Uppercase: ${data.validation.hasUppercase ? '✅' : '❌'}</li>`;
+                resultHtml += `<li>Has Special Character: ${data.validation.hasSpecial ? '✅' : '❌'}</li>`;
+                resultHtml += `<li>Digit Sum: ${data.validation.digitSum}</li>`;
+                resultHtml += `<li>Has Roman Numeral: ${data.validation.hasRoman ? '✅' : '❌'}</li>`;
+                resultHtml += '</ul>';
+                
+                showResult(resultHtml, data.isValid ? 'success' : 'error');
+            } catch (error) {
+                showResult('Error validating password: ' + error.message, 'error');
+            }
+        }
+        
+        async function calculateSum() {
+            const password = document.getElementById('password').value;
+            if (!password) {
+                showResult('Please enter a password', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/calculate-sum`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+                
+                let resultHtml = '<h3>Digit Sum Calculation:</h3>';
+                resultHtml += `<p>Digits found: ${data.digits || 'none'}</p>`;
+                resultHtml += `<p>Current sum: ${data.sum}</p>`;
+                if (data.needsMore > 0) {
+                    resultHtml += `<p>Need ${data.needsMore} more to reach 25</p>`;
+                } else if (data.sum > 25) {
+                    resultHtml += `<p>Sum is ${data.sum - 25} over 25!</p>`;
+                } else {
+                    resultHtml += `<p>✅ Sum equals 25!</p>`;
+                }
+                
+                showResult(resultHtml, data.sum === 25 ? 'success' : 'error');
+            } catch (error) {
+                showResult('Error calculating sum: ' + error.message, 'error');
+            }
+        }
+        
+        async function checkRoman() {
+            const password = document.getElementById('password').value;
+            if (!password) {
+                showResult('Please enter a password', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/check-roman`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+                
+                let resultHtml = '<h3>Roman Numeral Check:</h3>';
+                resultHtml += `<p>Roman numerals found: ${data.foundNumerals.join(', ') || 'none'}</p>`;
+                resultHtml += `<p>Product of values: ${data.totalValue}</p>`;
+                if (data.totalValue === 35) {
+                    resultHtml += `<p>✅ Product equals 35!</p>`;
+                } else if (data.totalValue < 35) {
+                    resultHtml += `<p>Need product to be ${35 / data.totalValue}x larger</p>`;
+                } else {
+                    resultHtml += `<p>Product is ${data.totalValue / 35}x too large!</p>`;
+                }
+                
+                showResult(resultHtml, data.totalValue === 35 ? 'success' : 'error');
+            } catch (error) {
+                showResult('Error checking roman numerals: ' + error.message, 'error');
+            }
+        }
+        
+        async function getHints() {
+            try {
+                const response = await fetch(`${API_URL}/hints`);
+                const data = await response.json();
+                
+                const hintList = document.getElementById('hintList');
+                hintList.innerHTML = '';
+                data.hints.forEach(hint => {
+                    const li = document.createElement('li');
+                    li.textContent = hint;
+                    hintList.appendChild(li);
+                });
+                
+                document.getElementById('hints').style.display = 'block';
+            } catch (error) {
+                showResult('Error getting hints: ' + error.message, 'error');
+            }
+        }
+        
+        function showResult(message, type = 'info') {
+            const resultsDiv = document.getElementById('results');
+            const resultItem = document.createElement('div');
+            resultItem.className = `result-item ${type}`;
+            resultItem.innerHTML = message;
+            resultsDiv.insertBefore(resultItem, resultsDiv.firstChild);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('hints').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
